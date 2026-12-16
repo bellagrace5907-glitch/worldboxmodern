@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WORLDBOX MODERN</title>
+<meta name="claude:search" content="A full-screen top-down pixel world game with a home menu. Choose a generated or uploaded image map, pick 1 to 10 nations, then build city halls and houses, train archers and swordsmen, and go to war. Resembles a tiny life and strategy sandbox.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="img/png" href="arts/Boat.png">
+
+<style>
+  .nations { flex-direction: column; flex-wrap: nowrap; gap: 6px; min-width: min(92vw, 340px); }
+  .nrow { display: flex; align-items: center; gap: 6px; }
+  .nrow i { width: 16px; height: 16px; border-radius: 4px; flex: none; border: 1px solid rgba(0,0,0,.4); }
+  .nrow button { min-height: 36px; background: var(--panel-2); color: var(--ink); border: 2px solid var(--line); border-radius: 8px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  .nrow button[data-me] { flex: 1; text-align: left; }
+  .nrow button.war { background: #8e2a22; border-color: #c0392b; }
+  .nrow em { color: var(--accent); font-style: normal; font-weight: bold; padding: 0 6px; }
+    .empty { margin: 0; color: var(--muted); font-size: .85rem; }
+  .nrow { flex-wrap: wrap; }
+  .ninfo { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); font-size: .85rem; line-height: 1.5; }
+  .ninfo b { font-size: 1rem; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <h1>WORLDBOX MODERN</h1>
+  <div class="stats" id="stats" aria-live="polite"></div>
+</div>
+
+<div class="zoom" aria-label="Zoom">
+  <button id="zin" aria-label="Zoom in">+</button>
+  <button id="zout" aria-label="Zoom out">&minus;</button>
+  <button id="zfit" aria-label="Fit map to screen">&#9635;</button>
+</div>
+
+<div class="dock">
+  <section class="panel nations" id="natPanel" hidden aria-label="Nations">
+    <span class="label">Nations</span>
+    <div id="natList"></div>
+  </section>
+  <button id="menu" class="menu" aria-expanded="true">Menu</button>
+  <section class="panel" id="panel" aria-label="Controls">
+    <div class="group">
+      <span class="label">Place</span>
+      <div class="row">
+       <button class="pick" id="pickM" aria-pressed="true"><img src="arts/builder.png" alt="">Man</button>
+        <button class="pick" id="pickF" aria-pressed="false"><img src="arts/builder2.png" alt="">Girl</button>
+        <button class="pick" id="pickB" aria-pressed="false"><img alt="">Archer</button>
+        <button class="pick" id="pickS" aria-pressed="false"><img alt="">Swordsman</button>
+        <button class="pick" id="pickMn" aria-pressed="false"><img src="arts/miner.png" alt="">Miner</button>
+        <button class="pick" id="pickL" aria-pressed="false"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#60a848"></span>Land</button>
+        <button class="pick" id="pickW" aria-pressed="false"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#408cd2"></span>Water</button>
+        <button class="pick" id="pickSd" aria-pressed="false"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#d6be78"></span>Sand</button>
+        <button class="pick" id="pickMt" aria-pressed="false"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#8a857a"></span>Mountain</button>
+        <button class="pick" id="pickEr" aria-pressed="false"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#e8455f"></span>Erase</button>
+        <button class="pick" id="pickT" aria-pressed="false"><img src="arts/puno3.png" alt="">Trees</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="label">World</span>
+      <div class="row">
+        <button class="pick" id="natBtn" aria-pressed="false">Nations</button>
+        <button class="pick" id="ff" aria-pressed="false">Speed x1</button>
+        <button class="clear" id="clear">Clear folk</button>
+        <button class="pick" id="home">&#8962; Home</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<p class="hint" id="hint">Place a man on open land to found a nation. He builds a city hall first, then houses. Archers and swordsmen go inside a nation's border.</p>
+
+<!-- ===== HOME / MENU ===== -->
+<div id="mm" class="mm">
+  <div class="mm-bg"></div>
+
+  <section class="screen active" id="sHome">
+    <img class="logo" src="arts/Boat.png" alt="">
+    <h2 class="title">WORLDBOX MODERN</h2>
+    <p class="sub">Be a God on Civilization</p>
+    <div class="stack">
+      <button class="big primary" id="btnResume" hidden>&#9658; Resume</button>
+      <button class="big primary" id="btnStart">&#9876; Start</button>
+      <button class="big" id="btnSettings">&#9881; Settings</button>
+      <button class="big" id="btnManual">&#128214; Manual</button>
+    </div>
+  </section>
+
+  <section class="screen" id="sSetup">
+    <div class="card">
+      <h3>New Game</h3>
+
+      <span class="label">1 &middot; Map</span>
+      <div class="opts">
+        <button class="opt" id="optGen" aria-pressed="true"><b>&#127922; Generate Map</b><small>Random island with forests and mountains</small></button>
+        <button class="opt" id="optImg" aria-pressed="false"><b>&#128444; Insert Image</b><small>Use your own picture. Land is shaped from it</small></button>
+      </div>
+      <input type="file" id="mapFile" accept="image/*" hidden>
+
+      <div class="mapbox">
+        <canvas id="mapCv" width="300" height="300" aria-label="Map preview"></canvas>
+        <button class="reroll" id="btnReroll" type="button">&#127922; New map</button>
+      </div>
+      <div class="prev" id="prev" hidden><img id="prevImg" alt="Uploaded image"><span id="prevName"></span></div>
+
+      <span class="label">2 &middot; Nations <em id="natCount">3</em></span>
+      <div class="nums" id="nums"></div>
+
+      <p class="note" id="setupNote" aria-live="polite"></p>
+      <div class="actions">
+        <button class="big" id="btnBack1">&larr; Back</button>
+        <button class="big primary" id="btnPlay" disabled>Loading&hellip;</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="sSettings">
+    <div class="card">
+      <h3>Settings</h3>
+      <span class="label">Starting speed</span>
+      <div class="seg" id="setSpeed"></div>
+      <span class="label">Open nations list when game starts</span>
+      <div class="seg" id="setNations"></div>
+      <span class="label">Control panel when game starts</span>
+      <div class="seg" id="setPanel"></div>
+      <div class="actions">
+        <button class="big" id="btnReset">Reset</button>
+        <button class="big primary" id="btnBack2">&larr; Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="sManual">
+    <div class="card wide">
+      <h3>Manual</h3>
+      <div class="man">
+        <div><b>Controls</b><p>Drag to move the map. Scroll or pinch to zoom. Tap the map to place the selected item. Paint tools (land, water, sand, mountain, trees, erase) work by dragging.</p></div>
+        <div><b>Nations</b><p>Each nation starts with a man and a girl. The man builds a city hall first, then houses. Colored borders show territory. Open <i>Nations</i> to lead one, declare war, ally or make peace.</p></div>
+        <div><b>Growth</b><p>A man and a girl in a house make children. More houses allow more people. Then farms, a factory, a trader house and a pier appear.</p></div>
+        <div><b>Resources</b><p>Wood comes from trees, rocks from mountains (place Miners), corn and palay from farms. Traders swap goods between nations.</p></div>
+        <div><b>War</b><p>Place archers and swordsmen inside a border. Factories make catapults, piers launch war boats. Kill the king and the nation falls. Nations may also ally, make peace, or rebel.</p></div>
+        <div><b>Tips</b><p>Use Speed to fast-forward. Home pauses the game, and Resume continues it.</p></div>
+      </div>
+      <div class="actions"><button class="big primary" id="btnBack3">&larr; Back</button></div>
+    </div>
+  </section>
+</div>
+
+<script src="assets.js"></script>
+<script src="assets2.js"></script>
+<script src="assets3.js"></script>
+<script src="script.js"></script>
+<script src="menu.js"></script>
+</body>
+</html>
